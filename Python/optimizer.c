@@ -18,6 +18,7 @@
 #include "pycore_unicodeobject.h" // _PyUnicode_FromASCII
 #include "pycore_uop_ids.h"
 #include "pycore_jit.h"
+#include "pycore_jit_selection.h" // _PyJitSelection_RecordStart()
 #include <stdbool.h>
 #include <stdint.h>
 #include <stddef.h>
@@ -1179,6 +1180,9 @@ _PyJit_TryInitializeTracing(
         return 0;
     }
     PyCodeObject *code = _PyFrame_GetCode(frame);
+    if (code->_co_jit_disabled) {
+        return 0;
+    }
 #ifdef Py_DEBUG
     char *python_lltrace = Py_GETENV("PYTHON_LLTRACE");
     int lltrace = 0;
@@ -1232,6 +1236,10 @@ _PyJit_TryInitializeTracing(
             chain_depth, ts->fitness);
 
     tracer->is_tracing = true;
+    _PyJitTrigger trigger = exit != NULL ? _PyJit_TRIGGER_SIDE_EXIT
+        : curr_instr->op.code == RESUME_CHECK_JIT ? _PyJit_TRIGGER_ENTRY
+        : _PyJit_TRIGGER_LOOP;
+    _PyJitSelection_RecordStart(tstate->interp, code, trigger);
     return 1;
 }
 
@@ -1242,6 +1250,10 @@ _PyJit_FinalizeTracing(PyThreadState *tstate, int err)
     _PyJitTracerState *tracer = _tstate->jit_tracer_state;
     // Deal with backoffs
     assert(tracer != NULL);
+    if (err > 0) {
+        _PyJitSelection_RecordCompiled(tstate->interp,
+                                       tracer->initial_state.code);
+    }
     _PyExitData *exit = tracer->initial_state.exit;
     if (exit == NULL) {
         // We hold a strong reference to the code object, so the instruction won't be freed.

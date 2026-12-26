@@ -11,6 +11,7 @@
 #include "pycore_dtoa.h"          // _dtoa_state_INIT()
 #include "pycore_freelist.h"      // _PyObject_ClearFreeLists()
 #include "pycore_initconfig.h"    // _PyStatus_OK()
+#include "pycore_jit_selection.h" // _PyJitSelection_Init()
 #include "pycore_interpframe.h"   // _PyThreadState_HasStackSpace()
 #include "pycore_object.h"        // _PyType_InitCache()
 #include "pycore_obmalloc.h"      // _PyMem_obmalloc_state_on_heap()
@@ -749,6 +750,13 @@ init_interpreter(PyInterpreterState *interp,
     _Py_stackref_associate(interp, Py_None, PyStackRef_None);
     _Py_stackref_associate(interp, Py_False, PyStackRef_False);
     _Py_stackref_associate(interp, Py_True, PyStackRef_True);
+#endif
+
+#ifdef _Py_TIER2
+    PyStatus status = _PyJitSelection_Init(interp);
+    if (_PyStatus_EXCEPTION(status)) {
+        return status;
+    }
 #endif
 
     interp->_initialized = 1;

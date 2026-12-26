@@ -1824,6 +1824,16 @@ verify_stateless_code(PyObject *self, PyObject *args, PyObject *kwargs)
     Py_RETURN_NONE;
 }
 
+static PyObject *
+jit_is_disabled(PyObject *self, PyObject *code)
+{
+    if (!PyCode_Check(code)) {
+        PyErr_SetString(PyExc_TypeError, "argument must be a code object");
+        return NULL;
+    }
+    return PyBool_FromLong(((PyCodeObject *)code)->_co_jit_disabled);
+}
+
 #ifdef _Py_TIER2
 
 static PyObject *
@@ -3342,6 +3352,7 @@ static PyMethodDef module_functions[] = {
     {"get_jit_code_ranges", get_jit_code_ranges, METH_NOARGS},
     {"get_jit_backend", get_jit_backend, METH_NOARGS},
     {"gnu_backtrace_unwind", gnu_backtrace_unwind, METH_NOARGS},
+    {"jit_is_disabled", jit_is_disabled, METH_O},
     {"manual_frame_pointer_unwind", manual_frame_pointer_unwind, METH_NOARGS},
     {"test_bswap", test_bswap, METH_NOARGS},
     {"test_popcount", test_popcount, METH_NOARGS},
