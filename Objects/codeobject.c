@@ -7,6 +7,7 @@
 #include "pycore_index_pool.h"    // _PyIndexPool_Fini()
 #include "pycore_initconfig.h"    // _PyStatus_OK()
 #include "pycore_interp.h"        // PyInterpreterState.co_extra_freefuncs
+#include "pycore_jit_selection.h" // _PyJitSelection_ShouldDisable()
 #include "pycore_interpframe.h"   // FRAME_SPECIALS_SIZE
 #include "pycore_opcode_metadata.h" // _PyOpcode_Caches
 #include "pycore_opcode_utils.h"  // RESUME_AT_FUNC_START
@@ -571,6 +572,10 @@ init_code(PyCodeObject *co, struct _PyCodeConstructor *con)
     co->co_extra = NULL;
     co->_co_cached = NULL;
     co->co_executors = NULL;
+    co->_co_jit_disabled = 0;
+#ifdef _Py_TIER2
+    co->_co_jit_disabled = _PyJitSelection_ShouldDisable(interp, co);
+#endif
 
     memcpy(_PyCode_CODE(co), PyBytes_AS_STRING(con->code),
            PyBytes_GET_SIZE(con->code));
